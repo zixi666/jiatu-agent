@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话 · 驾途智排</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23143E9E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/chat/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">驾途智排</span>
+    </a>
+
+    <nav class="rail-nav" aria-label="应用导航">
+      <a class="rail-link is-active" href="/chat">
+        <span>对话</span><b>01</b>
+      </a>
+      <a class="rail-link" href="/schedule">
+        <span>排课</span><b>02</b>
+      </a>
+      <a class="rail-link" href="/calendar">
+        <span>日历</span><b>03</b>
+      </a>
+      <a class="rail-link" href="/map">
+        <span>地图</span><b>04</b>
+      </a>
+      <a class="rail-link" href="/settings">
+        <span>设置</span><b>05</b>
+      </a>
+    </nav>
+
+    <figure class="rail-plate">
+      <img src="/static/chat/rail-map.jpg" alt="氰版路网索引">
+      <figcaption class="mono">PLATE 02 / ROUTE INDEX</figcaption>
+    </figure>
+
+    <div class="rail-foot">
+      <p class="status"><span class="live-dot" aria-hidden="true"></span>系统运行中</p>
+      <p class="mono" id="coachLabel">COACH / DEFAULT</p>
+      <a class="rail-logout" href="/logout">退出登录</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="mobile-brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>驾途智排
+        </a>
+        <span class="eyebrow">CONVERSATION / 01</span>
+        <h1>对话</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="thread mono" id="threadLabel">NEW THREAD</span>
+        <button class="ghost-btn" id="ttsToggle" type="button" aria-pressed="false">语音播报：关</button>
+        <button class="ghost-btn" id="newChat" type="button">新对话</button>
+      </div>
+    </header>
+
+    <section class="stream" id="stream" aria-live="polite">
+      <div class="stream-inner">
+        <div class="empty" id="empty">
+          <figure class="empty-plate">
+            <img src="/static/chat/empty-road.jpg" alt="氰版公路">
+            <figcaption class="mono">FIELD NOTE 00 / START HERE</figcaption>
+          </figure>
+          <span class="eyebrow">ARCHIVE / 2026</span>
+          <h2>从一句话开始。</h2>
+          <p>查学员、加课、改课、排课。写操作会先给你看方案，确认后才落库。</p>
+          <div class="chips">
+            <button type="button" data-prompt="查一下张伟还剩多少课时">查一下张伟还剩多少课时</button>
+            <button type="button" data-prompt="给张伟明天上午 9 点加一节 60 分钟的课">给张伟明天加一节课</button>
+            <button type="button" data-prompt="帮我给张伟排下周的课，每天一节 60 分钟">给张伟排下周的课</button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </div>
+    </section>
+
+    <form class="composer" id="composer">
+      <div class="composer-box">
+        <label class="sr-only" for="input">输入消息</label>
+        <textarea
+          id="input"
+          rows="1"
+          placeholder="例如：给张伟明天上午 9 点加一节 60 分钟的课"
+          autocomplete="off"
+        ></textarea>
+        <div class="composer-row">
+          <button class="icon-btn" type="button" id="voiceBtn" aria-label="语音输入">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+              <path d="M5 11a7 7 0 0 0 14 0"></path>
+              <path d="M12 18v3"></path>
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" id="imageBtn" aria-label="上传地址截图">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <circle cx="9" cy="10" r="1.6"></circle>
+              <path d="m4 17 5-5 4 4 3-3 4 4"></path>
+            </svg>
+          </button>
+          <input type="file" id="imageInput" accept="image/*" hidden>
+          <span class="hint mono">ENTER 发送 · SHIFT+ENTER 换行</span>
+          <button class="send-btn" type="submit" id="send">
+            发送
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <aside class="side">
+    <div class="side-head">
+      <span class="eyebrow">ARCHIVAL RIGOR</span>
+      <h2>可追溯</h2>
+      <p>写操作先预览，教练确认后才写入。冲突、通勤与求解结果都会留痕。</p>
+    </div>
+    <dl class="side-metrics">
+      <div><dt>11</dt><dd>条冲突规则</dd></div>
+      <div><dt>30s</dt><dd>求解上限</dd></div>
+      <div><dt>0</dt><dd>静默写入</dd></div>
+    </dl>
+    <div class="side-note">
+      <span class="mono">CONFIRM / A B C</span>
+      <p>A 执行，B 放弃，C 输入修改意见。确认之前不会写库。</p>
+    </div>
+    <div class="side-note">
+      <span class="mono">VOICE / IMAGE</span>
+      <p>支持上传地址截图/学员资料；也可以点麦克风直接说话，识别后自动发送。</p>
+    </div>
+  </aside>
+</div>
+
+<nav class="mobile-nav" aria-label="移动端导航">
+  <a class="is-active" href="/chat"><b>01</b><span>对话</span></a>
+  <a href="/schedule"><b>02</b><span>排课</span></a>
+  <a href="/calendar"><b>03</b><span>日历</span></a>
+  <a href="/map"><b>04</b><span>地图</span></a>
+  <a href="/settings"><b>05</b><span>设置</span></a>
+</nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/static/chat/app.js"></script>
+<script src="/static/chat/identity.js"></script>
+</body>
+</html>

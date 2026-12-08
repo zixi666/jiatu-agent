@@ -1,0 +1,168 @@
+/* 设置页：教练档案与授课设置 */
+
+.settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 30px 46px;
+}
+.settings-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.settings-intro h2 {
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  margin: 9px 0 7px;
+}
+.settings-intro p {
+  max-width: 620px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.settings-panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 22px 22px 20px;
+}
+.settings-section + .settings-section {
+  margin-top: 20px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+.settings-section > .mono {
+  display: block;
+  font-size: 8.5px;
+  color: var(--blue);
+  letter-spacing: 0.12em;
+  margin-bottom: 13px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.settings-row + .settings-row { margin-top: 12px; }
+.settings-row-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+
+.settings-field { display: block; min-width: 0; }
+.settings-field + .settings-field { margin-top: 0; }
+.settings-field > span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.settings-field input,
+.settings-field select,
+.settings-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fbfcfa;
+  padding: 0 11px;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+.settings-field input,
+.settings-field select { height: 42px; }
+.settings-field textarea {
+  min-height: 66px;
+  padding: 10px 11px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.settings-field input:focus,
+.settings-field select:focus,
+.settings-field textarea:focus {
+  border-color: var(--blue);
+  background: var(--white);
+  box-shadow: inset 0 -2px 0 rgba(20, 62, 158, 0.45);
+}
+.settings-field input.is-readonly {
+  background: var(--paper);
+  color: var(--muted);
+  cursor: default;
+}
+.settings-field input::placeholder,
+.settings-field textarea::placeholder { color: #9aa1ad; }
+
+.settings-hint {
+  margin-top: 9px;
+  font-size: 8.5px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+.settings-note {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.settings-field.is-placeholder > span { opacity: 0.7; }
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.settings-save {
+  height: 38px;
+  padding: 0 20px;
+  border: 1px solid var(--blue);
+  background: var(--blue);
+  color: var(--white);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transition: background 0.18s, opacity 0.18s, transform 0.12s;
+}
+.settings-save:hover { background: var(--deep); }
+.settings-save:active { transform: scale(0.99); }
+.settings-save:disabled { opacity: 0.5; cursor: not-allowed; }
+.settings-status {
+  font-size: 8.5px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.settings-status.is-ok { color: #2f7d4f; }
+.settings-status.is-bad { color: #9a3c3c; }
+.settings-error {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid #e5c2c2;
+  background: #fbf1f1;
+  color: #9a3c3c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1180px) {
+  .settings-inner { max-width: 760px; }
+}
+@media (max-width: 840px) {
+  .settings-scroll { padding: 18px 16px 40px; }
+  .settings-intro h2 { font-size: 27px; }
+  .settings-panel { padding: 18px 16px 17px; }
+  .settings-row,
+  .settings-row-3 { grid-template-columns: 1fr; }
+  .settings-row .settings-field + .settings-field { margin-top: 10px; }
+  .settings-actions { flex-wrap: wrap; }
+}

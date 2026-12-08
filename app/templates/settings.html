@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置 · 驾途智排</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23143E9E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/chat/style.css">
+<link rel="stylesheet" href="/static/settings/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">驾途智排</span>
+    </a>
+
+    <nav class="rail-nav" aria-label="应用导航">
+      <a class="rail-link" href="/chat">
+        <span>对话</span><b>01</b>
+      </a>
+      <a class="rail-link" href="/schedule">
+        <span>排课</span><b>02</b>
+      </a>
+      <a class="rail-link" href="/calendar">
+        <span>日历</span><b>03</b>
+      </a>
+      <a class="rail-link" href="/map">
+        <span>地图</span><b>04</b>
+      </a>
+      <a class="rail-link is-active" href="/settings">
+        <span>设置</span><b>05</b>
+      </a>
+    </nav>
+
+    <figure class="rail-plate">
+      <img src="/static/chat/rail-map.jpg" alt="氰版路网索引">
+      <figcaption class="mono">PLATE 05 / PROFILE</figcaption>
+    </figure>
+
+    <div class="rail-foot">
+      <p class="status"><span class="live-dot" aria-hidden="true"></span>系统运行中</p>
+      <p class="mono" id="coachLabel">COACH / DEFAULT</p>
+      <a class="rail-logout" href="/logout">退出登录</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="mobile-brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>驾途智排
+        </a>
+        <span class="eyebrow">SETTINGS / 05</span>
+        <h1>设置</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="thread mono" id="profileMeta">PROFILE / —</span>
+        <a class="ghost-btn" href="/chat">回到对话</a>
+      </div>
+    </header>
+
+    <section class="settings-scroll">
+      <div class="settings-inner">
+        <div class="settings-intro">
+          <span class="eyebrow">COACH ARCHIVE / PROFILE</span>
+          <h2>教练档案与授课设置</h2>
+          <p>姓名、手机号和出发点会用于排课与通勤计算；修改出发点时会重新解析坐标。</p>
+        </div>
+
+        <form class="settings-panel" id="profileForm" novalidate>
+          <div class="settings-section">
+            <span class="mono">01 / 基本信息</span>
+            <div class="settings-row">
+              <label class="settings-field">
+                <span>姓名</span>
+                <input id="profileName" type="text" maxlength="50" autocomplete="name" required>
+              </label>
+              <label class="settings-field">
+                <span>手机号</span>
+                <input id="profilePhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号" autocomplete="tel">
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <span class="mono">02 / 出发点</span>
+            <label class="settings-field">
+              <span>详细地址</span>
+              <textarea id="profileAddress" rows="2" placeholder="例如：北京市朝阳区望京 SOHO T1 座" required></textarea>
+            </label>
+            <p class="settings-hint mono" id="profileCoords">COORDINATES / 未解析</p>
+          </div>
+
+          <div class="settings-section">
+            <span class="mono">03 / 授课设置</span>
+            <div class="settings-row settings-row-3">
+              <label class="settings-field">
+                <span>上班时间</span>
+                <input id="profileWorkStart" type="time" required>
+              </label>
+              <label class="settings-field">
+                <span>下班时间</span>
+                <input id="profileWorkEnd" type="time" required>
+              </label>
+              <label class="settings-field">
+                <span>每日最大授课</span>
+                <select id="profileDailyMinutes">
+                  <option value="240">4 小时</option>
+                  <option value="360">6 小时</option>
+                  <option value="480">8 小时</option>
+                  <option value="600">10 小时</option>
+                  <option value="720">12 小时</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button class="settings-save" id="saveProfile" type="submit">保存资料</button>
+            <p class="settings-status mono" id="profileStatus">未修改</p>
+          </div>
+          <p class="settings-error" id="profileError" hidden></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side settings-side">
+    <div class="side-head">
+      <span class="eyebrow">ARCHIVAL RIGOR</span>
+      <h2>档案说明</h2>
+      <p>这里保存的是教练自己的档案，学员资料仍在对话或排课页维护。</p>
+    </div>
+    <dl class="side-metrics">
+      <div><dt>05</dt><dd>档案分区</dd></div>
+      <div><dt>1</dt><dd>出发点坐标</dd></div>
+      <div><dt>0</dt><dd>静默修改</dd></div>
+    </dl>
+    <div class="side-note">
+      <span class="mono">ADDRESS / 出发点</span>
+      <p>排课会以这里为起点计算通勤，地址越完整，坐标解析越准确。</p>
+    </div>
+    <div class="side-note">
+      <span class="mono">LOGIN / 登录</span>
+      <p>登录使用手机号 + 验证码；修改手机号后，下次登录请使用新号码。</p>
+    </div>
+  </aside>
+</div>
+
+<nav class="mobile-nav" aria-label="移动端导航">
+  <a href="/chat"><b>01</b><span>对话</span></a>
+  <a href="/schedule"><b>02</b><span>排课</span></a>
+  <a href="/calendar"><b>03</b><span>日历</span></a>
+  <a href="/map"><b>04</b><span>地图</span></a>
+  <a class="is-active" href="/settings"><b>05</b><span>设置</span></a>
+</nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/static/settings/app.js"></script>
+<script src="/static/chat/identity.js"></script>
+</body>
+</html>

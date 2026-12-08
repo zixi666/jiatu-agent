@@ -1,0 +1,327 @@
+/* 地图页：复用 chat/style.css 的外壳与 tokens */
+
+[hidden] { display: none !important; }
+
+.map-app {
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+
+.map-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  padding: 22px 30px 28px;
+}
+
+/* ---------- 地图 ---------- */
+.map-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 36px -40px rgba(12, 43, 115, 0.5);
+}
+.map-canvas {
+  flex: 1;
+  min-height: 420px;
+  background:
+    linear-gradient(rgba(20, 62, 158, 0.06) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(20, 62, 158, 0.06) 1px, transparent 1px) 0 0 / 32px 100%,
+    #eef0ea;
+}
+.map-frame figcaption { display: none; }
+
+.map-loading {
+  position: absolute;
+  inset: 7px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 245, 242, 0.86);
+  font-size: 9px;
+  color: var(--blue);
+  letter-spacing: 0.1em;
+}
+.map-fallback {
+  position: absolute;
+  inset: 7px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(244, 245, 242, 0.94);
+}
+.map-fallback h2 {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.map-fallback p { font-size: 12px; color: var(--muted); max-width: 360px; }
+.map-fallback .mono { font-size: 9px; letter-spacing: 0.1em; }
+
+/* ---------- 点位清单 ---------- */
+.map-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 15px 14px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--line);
+}
+.panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.panel-head h2 {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 5px 0 3px;
+}
+.panel-head p { font-size: 9px; color: var(--muted); letter-spacing: 0.06em; word-break: break-all; }
+.panel-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--blue);
+  letter-spacing: 0.08em;
+}
+.point-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.point-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 9px;
+  width: 100%;
+  padding: 9px 6px;
+  border: 0;
+  border-bottom: 1px solid rgba(20, 62, 158, 0.1);
+  background: transparent;
+  text-align: left;
+  transition: background 0.18s, color 0.18s;
+}
+.point-item:hover { background: rgba(20, 62, 158, 0.05); }
+.point-item.is-active { background: rgba(20, 62, 158, 0.08); }
+.point-index {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--blue);
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--blue);
+}
+.point-item.is-coach .point-index { background: var(--blue); color: var(--white); }
+.point-main { min-width: 0; }
+.point-main b { display: block; font-size: 12.5px; font-weight: 500; }
+.point-main small {
+  display: block;
+  font-size: 9.5px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.point-main em {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 8.5px;
+  color: var(--blue);
+  letter-spacing: 0.06em;
+}
+.point-main em.is-route { color: var(--muted); }
+.panel-empty, .panel-error {
+  padding: 12px 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.panel-error { color: #9a3c3c; }
+
+/* ---------- 高德标记 ---------- */
+.map-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--white);
+  background: var(--blue);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 0 0 4px rgba(20, 62, 158, 0.16), 0 4px 12px rgba(12, 43, 115, 0.45);
+  cursor: pointer;
+  transition: transform 0.18s, box-shadow 0.18s, background 0.18s, color 0.18s;
+}
+.map-pin:hover { transform: scale(1.1); }
+.map-pin.is-coach {
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 0 0 7px rgba(20, 62, 158, 0.22), 0 4px 14px rgba(12, 43, 115, 0.5);
+}
+.map-pin.is-student {
+  background: var(--white);
+  color: var(--blue);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 4px 12px rgba(12, 43, 115, 0.4);
+}
+/* 当天有课的学员：实心蓝点，一眼和其余空心点区分 */
+.map-pin.is-today {
+  background: var(--blue);
+  color: var(--white);
+  border-color: var(--white);
+  box-shadow: 0 0 0 4px rgba(20, 62, 158, 0.3), 0 4px 12px rgba(12, 43, 115, 0.45);
+}
+.map-pin.is-active {
+  background: var(--blue);
+  color: var(--white);
+  border-color: var(--white);
+  box-shadow: 0 0 0 6px rgba(20, 62, 158, 0.28), 0 4px 14px rgba(12, 43, 115, 0.5);
+}
+
+/* 高德默认标签样式重置，使用自己的纸片样式 */
+.amap-marker-label {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.map-label {
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(20, 62, 158, 0.28);
+  border-left: 3px solid var(--blue);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(12, 43, 115, 0.2);
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.map-label.is-coach { color: var(--blue); font-weight: 600; letter-spacing: 0.02em; }
+.map-label.is-today { border-left-color: var(--blue); font-weight: 600; }
+.map-label.is-active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--white);
+}
+.map-info {
+  padding: 9px 11px;
+  font-family: var(--body);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 230px;
+}
+.map-info b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+.map-info small { display: block; color: var(--muted); }
+.map-info .mono { display: block; margin-top: 3px; font-size: 8.5px; color: var(--blue); }
+
+/* ---------- 今日路线 ---------- */
+.route-panel {
+  padding: 10px 0 9px;
+  border-bottom: 1px solid var(--line);
+}
+.route-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.route-head .mono {
+  flex-basis: 100%;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--blue);
+  letter-spacing: 0.06em;
+}
+.route-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 170px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.route-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 6px 6px;
+  border: 0;
+  border-left: 2px solid rgba(20, 62, 158, 0.22);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.route-item:hover { background: rgba(20, 62, 158, 0.05); }
+.route-item.is-active {
+  background: rgba(20, 62, 158, 0.08);
+  border-left-color: var(--blue);
+}
+.route-time { font-family: var(--mono); font-size: 9px; color: var(--blue); letter-spacing: 0.04em; }
+.route-body { min-width: 0; }
+.route-body b { display: block; font-size: 12px; font-weight: 500; }
+.route-body em {
+  display: block;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 8.5px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.route-hint {
+  margin: 6px 4px 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1180px) {
+  .map-stage { grid-template-columns: minmax(0, 1fr) 260px; padding: 18px 20px 22px; }
+}
+@media (max-width: 840px) {
+  .map-app { grid-template-columns: 1fr; }
+  .map-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(320px, 52vh) auto;
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+  }
+  .map-canvas { min-height: 0; }
+  .map-panel { min-height: 220px; }
+}

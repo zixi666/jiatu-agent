@@ -1,0 +1,57 @@
+x-app: &app
+  build: .
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes:
+    # 两个实例共享 SQLite 会话检查点
+    - ./data:/app/data
+    # 本地语音模型（只读，229MB），不进镜像
+    - ./models:/app/models:ro
+  extra_hosts:
+    # 便于容器访问宿主机上的 MySQL
+    - "host.docker.internal:host-gateway"
+  depends_on:
+    redis:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 20s
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  app:
+    <<: *app
+    ports:
+      # 默认只绑定本机，公网统一走 Nginx
+      - "${APP_BIND_HOST:-127.0.0.1}:${APP_HOST_PORT:-8011}:8000"
+    environment:
+      INSTANCE_ID: app1
+      TZ: Asia/Shanghai
+      # compose 默认按多实例运行；.env 留空时也指向内置 Redis 与共享卷
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CHECKPOINT_DB: ${CHECKPOINT_DB:-/app/data/langgraph.sqlite}
+
+  app2:
+    <<: *app
+    ports:
+      - "${APP_BIND_HOST:-127.0.0.1}:${APP2_HOST_PORT:-8012}:8000"
+    environment:
+      INSTANCE_ID: app2
+      TZ: Asia/Shanghai
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CHECKPOINT_DB: ${CHECKPOINT_DB:-/app/data/langgraph.sqlite}

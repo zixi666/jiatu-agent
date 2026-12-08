@@ -1,0 +1,57 @@
+# ===== 密钥与本地配置：绝不入库 =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+certs/
+secrets/
+*credentials*.json
+
+# ===== 运行时数据 / 数据库 =====
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.dump
+*.rdb
+*.log
+logs/
+redis/
+
+# ===== 模型权重（走 scripts/fetch_models.sh 拉取，不入库）=====
+models/*
+!models/README.md
+
+# ===== Python =====
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== 前端 / 构建 =====
+node_modules/
+dist/
+build/
+.next/cache/
+
+# ===== 编辑器与系统 =====
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 导出/备份残留 =====
+*.bak
+*.bak-*
+jiatu-export-*.tar.gz

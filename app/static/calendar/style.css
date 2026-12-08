@@ -1,0 +1,323 @@
+/* 日历页：复用 chat/style.css 的外壳与 tokens */
+
+[hidden] { display: none !important; }
+
+/* ---------- 课程详情弹窗 ---------- */
+.lesson-block, .agenda-card { cursor: pointer; }
+.lesson-block:focus-visible, .agenda-card:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.lesson-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.lesson-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 43, 115, 0.32);
+}
+.lesson-modal-card {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 18px 22px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 60px -30px rgba(12, 43, 115, 0.6);
+}
+.lesson-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lesson-modal-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: color 0.18s, border-color 0.18s;
+}
+.lesson-modal-close:hover { color: var(--blue); border-color: var(--blue); }
+.lesson-modal-card h2 {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 8px 0 4px;
+}
+#lessonModalMeta { font-size: 9px; color: var(--muted); letter-spacing: 0.08em; }
+.lesson-modal-address { margin-top: 10px; font-size: 12.5px; color: var(--ink); }
+.lesson-modal-status { margin-top: 8px; font-size: 11px; color: var(--blue); }
+.lesson-modal-error {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e5c2c2;
+  background: #fbf1f1;
+  color: #9a3c3c;
+  font-size: 11px;
+}
+.lesson-modal-actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.lesson-modal-actions .ghost-btn { flex: 1; min-width: 110px; height: 36px; }
+.lesson-delete-btn { color: #9a3c3c; border-color: #e5c2c2; }
+.lesson-delete-btn:hover { color: #7f2f2f; border-color: #c98f8f; }
+
+.calendar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 30px 30px;
+}
+.day-head {
+  max-width: 1180px;
+  margin: 0 auto 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 20px;
+}
+.day-title h2 {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 5px 0 3px;
+}
+.day-title p { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; }
+.date-controls { display: flex; align-items: center; gap: 6px; }
+.nav-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--blue);
+  font-size: 14px;
+  line-height: 1;
+  transition: border-color 0.18s, background 0.18s;
+}
+.nav-btn:hover { border-color: var(--blue); background: rgba(20, 62, 158, 0.05); }
+.date-controls input {
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: var(--ink);
+  outline: none;
+  color-scheme: light;
+}
+.date-controls input:focus { border-color: var(--blue); }
+.date-controls .ghost-btn { height: 32px; }
+.day-summary {
+  justify-self: end;
+  font-size: 9.5px;
+  color: var(--blue);
+  letter-spacing: 0.08em;
+  padding-bottom: 4px;
+}
+.calendar-error {
+  max-width: 1180px;
+  margin: 0 auto 10px;
+  padding: 8px 10px;
+  border: 1px solid #e5c2c2;
+  background: #fbf1f1;
+  color: #9a3c3c;
+  font-size: 11px;
+}
+
+.calendar-shell {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 12px 14px 16px;
+  box-shadow: 0 24px 36px -40px rgba(12, 43, 115, 0.5);
+}
+.calendar-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 245, 242, 0.72);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--blue);
+  letter-spacing: 0.1em;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  height: 600px;
+}
+.time-labels { position: relative; height: 100%; }
+.time-label {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.day-column {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--line);
+  background: #fcfcfa;
+}
+.hour-lines, .lessons-layer { position: absolute; inset: 0; }
+.hour-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(20, 62, 158, 0.12);
+}
+.hour-line.half {
+  border-top-style: dashed;
+  border-top-color: rgba(20, 62, 158, 0.07);
+}
+.lesson-block {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  min-height: 24px;
+  padding: 4px 7px;
+  background: #f3f6fc;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-shadow: 0 6px 12px -12px rgba(12, 43, 115, 0.45);
+}
+.lesson-block.pending { border-left-color: #d97706; background: #fff8ec; }
+.lesson-block.confirmed { border-left-color: var(--blue); background: #f3f6fc; }
+.lesson-block.completed { border-left-color: #2f7d4f; background: #f0f7f2; }
+.lesson-time { font-family: var(--mono); font-size: 8.5px; color: var(--blue); letter-spacing: 0.02em; }
+.lesson-block.pending .lesson-time { color: #b45309; }
+.lesson-block.completed .lesson-time { color: #2f7d4f; }
+.lesson-name { font-size: 11px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lesson-meta { font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #c2410c;
+  z-index: 6;
+}
+.now-line::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c2410c;
+}
+.now-line span {
+  position: absolute;
+  right: 4px;
+  top: -8px;
+  padding: 0 4px;
+  background: var(--white);
+  font-family: var(--mono);
+  font-size: 8px;
+  color: #c2410c;
+  letter-spacing: 0.04em;
+}
+.empty-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.55);
+  z-index: 4;
+}
+.empty-overlay a { color: var(--blue); border-bottom: 1px solid var(--line); }
+.empty-overlay a:hover { border-color: var(--blue); }
+
+.agenda { display: none; flex-direction: column; gap: 7px; }
+.agenda-empty {
+  padding: 24px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.agenda-empty a { color: var(--blue); margin-left: 4px; border-bottom: 1px solid var(--line); }
+.agenda-card {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 9px;
+  padding: 9px 10px;
+  background: #fafbf8;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+}
+.agenda-card.pending { border-left-color: #d97706; background: #fff8ec; }
+.agenda-card.confirmed { border-left-color: var(--blue); }
+.agenda-card.completed { border-left-color: #2f7d4f; background: #f0f7f2; }
+.agenda-time { font-family: var(--mono); font-size: 9.5px; color: var(--blue); line-height: 1.5; }
+.agenda-card.pending .agenda-time { color: #b45309; }
+.agenda-card.completed .agenda-time { color: #2f7d4f; }
+.agenda-name { font-size: 12px; font-weight: 600; }
+.agenda-meta { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+.agenda-address { font-size: 9px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.legend { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.legend li { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); }
+.legend-dot { width: 7px; height: 7px; display: inline-block; }
+.legend-dot.pending { background: #d97706; }
+.legend-dot.confirmed { background: var(--blue); }
+.legend-dot.event { background: #5b6b7c; }
+
+/* 个人行程：与教学课区分，不显示确认状态 */
+.lesson-block.event {
+  border-left-color: #5b6b7c;
+  background: #eef1f3;
+}
+.lesson-block.event .lesson-time { color: #5b6b7c; }
+.agenda-card.event {
+  border-left-color: #5b6b7c;
+  background: #f5f6f4;
+}
+.agenda-card.event .agenda-time { color: #5b6b7c; }
+.legend-dot.completed { background: #2f7d4f; }
+
+@media (max-width: 1080px) {
+  .day-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .day-summary { grid-column: 1 / -1; justify-self: start; padding-bottom: 0; }
+}
+@media (max-width: 840px) {
+  .calendar-scroll { padding: 16px 14px 24px; }
+  .day-head { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .day-title h2 { font-size: 28px; }
+  .date-controls { width: 100%; }
+  .date-controls input { flex: 1; min-width: 0; }
+  .calendar-shell { padding: 10px 10px 12px; }
+  .calendar-grid { display: none; }
+  .agenda { display: flex; }
+  .empty-overlay { position: static; padding: 24px 10px; background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-block, .nav-btn { transition: none; }
+}

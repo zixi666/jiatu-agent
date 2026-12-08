@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTS 音色试听</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 20px; background: #f6f7f9; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p.hint { color: #666; font-size: 13px; margin: 0 0 18px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+          box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card .meta { color: #777; font-size: 12px; margin: 0 0 10px; }
+  audio { width: 100%; margin: 6px 0 2px; }
+  .label { font-size: 13px; color: #444; margin-top: 8px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px;
+         background: #e8f2ff; color: #1a62c9; margin-left: 6px; }
+  .warn { background: #fff6e5; color: #8a5a00; }
+</style>
+</head>
+<body>
+<h1>TTS 音色试听</h1>
+<p class="hint">三句话分别是：短句、业务长句。点播放器就能听；微信里打不开就用系统浏览器。</p>
+
+<div class="card">
+  <h2>aishell3 <span class="tag">推荐 · 最快</span></h2>
+  <p class="meta">31MB 模型 · 2.7 秒话 0.26 秒合成 · AISHELL-3（Apache-2.0）</p>
+  <div class="label">短句：好的，已帮您排好五节课。</div>
+  <audio controls preload="metadata" src="aishell3_short.wav"></audio>
+  <div class="label">长句：明天下午三点王芳的课改到四点…</div>
+  <audio controls preload="metadata" src="aishell3_long.wav"></audio>
+</div>
+
+<div class="card">
+  <h2>xiaoya <span class="tag warn">更自然 · 非商用</span></h2>
+  <p class="meta">14MB 模型 · 2.7 秒话 1.04 秒合成 · BZNSYP 数据集（仅非商用）</p>
+  <div class="label">短句：好的，已帮您排好五节课。</div>
+  <audio controls preload="metadata" src="xiaoya_short.wav"></audio>
+  <div class="label">长句：明天下午三点王芳的课改到四点…</div>
+  <audio controls preload="metadata" src="xiaoya_long.wav"></audio>
+</div>
+
+<div class="card">
+  <h2>fanchen</h2>
+  <p class="meta">119MB 模型 · 2.7 秒话 3.4 秒合成（2 核太慢）</p>
+  <div class="label">短句：好的，已帮您排好五节课。</div>
+  <audio controls preload="metadata" src="fanchen_short.wav"></audio>
+</div>
+
+</body>
+</html>

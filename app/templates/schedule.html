@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排课 · 驾途智排</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23143E9E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/chat/style.css">
+<link rel="stylesheet" href="/static/schedule/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">驾途智排</span>
+    </a>
+
+    <nav class="rail-nav" aria-label="应用导航">
+      <a class="rail-link" href="/chat">
+        <span>对话</span><b>01</b>
+      </a>
+      <a class="rail-link is-active" href="/schedule">
+        <span>排课</span><b>02</b>
+      </a>
+      <a class="rail-link" href="/calendar">
+        <span>日历</span><b>03</b>
+      </a>
+      <a class="rail-link" href="/map">
+        <span>地图</span><b>04</b>
+      </a>
+      <a class="rail-link" href="/settings">
+        <span>设置</span><b>05</b>
+      </a>
+    </nav>
+
+    <figure class="rail-plate">
+      <img src="/static/chat/rail-map.jpg" alt="氰版路网索引">
+      <figcaption class="mono">PLATE 02 / ROUTE INDEX</figcaption>
+    </figure>
+
+    <div class="rail-foot">
+      <p class="status"><span class="live-dot" aria-hidden="true"></span>系统运行中</p>
+      <p class="mono" id="coachLabel">COACH / DEFAULT</p>
+      <a class="rail-logout" href="/logout">退出登录</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="mobile-brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>驾途智排
+        </a>
+        <span class="eyebrow">SCHEDULE / 02</span>
+        <h1>排课</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="thread mono" id="rangeLabel">未选择周期</span>
+        <a class="ghost-btn" href="/chat">回到对话</a>
+      </div>
+    </header>
+
+    <section class="schedule-scroll">
+      <div class="schedule-layout">
+        <form class="panel form-panel" id="scheduleForm">
+          <div class="panel-section">
+            <div class="section-title">
+              <span class="mono">01 / 周期</span>
+              <h2>排课周期</h2>
+              <p>最多 31 天，从明天开始。</p>
+            </div>
+            <div class="date-grid">
+              <label class="field">
+                <span>开始</span>
+                <input type="date" id="dateFrom" required>
+              </label>
+              <label class="field">
+                <span>结束</span>
+                <input type="date" id="dateTo" required>
+              </label>
+            </div>
+            <div class="presets">
+              <button type="button" data-days="7">未来 7 天</button>
+              <button type="button" data-days="14">未来 14 天</button>
+              <button type="button" data-days="30">未来 30 天</button>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title">
+              <span class="mono">02 / 学员</span>
+              <h2>要排谁</h2>
+              <p>只显示 active 学员；每人每天最多一节。</p>
+            </div>
+            <div class="student-head mono" aria-hidden="true">
+              <span></span><span>学员</span><span>时长</span><span>次/周</span>
+            </div>
+            <div class="student-list" id="studentList">
+              <div class="student-state">正在读取学员…</div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title">
+              <span class="mono">03 / 午休（可选）</span>
+              <h2>留出午休</h2>
+              <p>不填则全天可用。开始和结束需要同时填写。</p>
+            </div>
+            <div class="date-grid">
+              <label class="field">
+                <span>开始</span>
+                <input type="time" id="lunchStart">
+              </label>
+              <label class="field">
+                <span>结束</span>
+                <input type="time" id="lunchEnd">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p class="mono" id="formHint">至少选择 1 位学员</p>
+            <button type="submit" class="primary-btn" id="previewBtn">求解方案 <span aria-hidden="true">↗</span></button>
+          </div>
+          <p class="form-error" id="formError" hidden></p>
+        </form>
+
+        <section class="panel result-panel" aria-live="polite">
+          <div class="result-empty" id="resultEmpty">
+            <figure class="result-plate">
+              <img src="/static/schedule/ledger.jpg" alt="氰版仪表盘与路线图">
+              <figcaption class="mono">FIELD NOTE 02 / PLAN</figcaption>
+            </figure>
+            <span class="eyebrow">SCHEDULE / 02</span>
+            <h2>把需求变成一张课表。</h2>
+            <p>选周期、勾学员、填每个人的时长与周次。求解只生成草稿，确认后才写入课程。</p>
+          </div>
+
+          <div class="result-loading" id="resultLoading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p class="mono" id="loadingElapsed">0s</p>
+            <h2>正在计算通勤与冲突。</h2>
+            <p>任务在后台求解，页面会自动刷新进度，请不要关闭页面。</p>
+          </div>
+
+          <div class="result-content" id="resultContent" hidden>
+            <div class="result-head">
+              <div>
+                <span class="eyebrow">RESULT / 方案</span>
+                <h2 id="resultTitle">可行方案</h2>
+                <p id="resultMessage"></p>
+              </div>
+              <span class="schedule-id mono" id="scheduleId"></span>
+            </div>
+
+            <dl class="result-metrics">
+              <div><dt id="metricLessons">0</dt><dd>节课</dd></div>
+              <div><dt id="metricCommute">0</dt><dd>分钟通勤</dd></div>
+              <div><dt id="metricElapsed">0s</dt><dd>求解耗时</dd></div>
+            </dl>
+
+            <div class="days" id="daysList"></div>
+            <div class="blocked" id="blockedList" hidden></div>
+
+            <div class="result-actions" id="resultActions">
+              <p class="mono" id="applyNote">确认后写入 lessons，状态为 pending。</p>
+              <button type="button" class="primary-btn" id="applyBtn">确认并落库</button>
+            </div>
+            <p class="form-error" id="applyError" hidden></p>
+            <div class="apply-success" id="applySuccess" hidden></div>
+
+            <div class="notify-panel" id="notifyPanel" hidden>
+              <div class="notify-head">
+                <div>
+                  <span class="mono">NOTIFY / 短信通知</span>
+                  <p>发送 Mock 短信；学员可打开回执链接确认或取消。</p>
+                </div>
+                <button type="button" class="primary-btn" id="notifyBtn">发送通知</button>
+              </div>
+              <div class="notify-list" id="notifyList"></div>
+              <p class="form-error" id="notifyError" hidden></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side">
+    <div class="side-head">
+      <span class="eyebrow">SCHEDULING RULES</span>
+      <h2>规则</h2>
+      <p>工作窗、每日上限和通勤一起进入约束，求解结果只是草稿。</p>
+    </div>
+    <dl class="side-metrics">
+      <div><dt>08–20</dt><dd>工作时间窗</dd></div>
+      <div><dt>480</dt><dd>每日分钟上限</dd></div>
+      <div><dt>30</dt><dd>分钟槽位</dd></div>
+      <div><dt>60/90/120</dt><dd>可排时长</dd></div>
+    </dl>
+    <div class="side-note">
+      <span class="mono">THIS RUN / 本次需求</span>
+      <p id="sideSelected">0 位学员</p>
+      <p id="sideRange">未选择周期</p>
+    </div>
+    <div class="side-note">
+      <span class="mono">APPLY / 落库</span>
+      <p>确认后写入 <code>lessons</code>，状态为 pending；逐节重新校验，失败整批回滚。</p>
+    </div>
+  </aside>
+</div>
+
+<nav class="mobile-nav" aria-label="移动端导航">
+  <a href="/chat"><b>01</b><span>对话</span></a>
+  <a class="is-active" href="/schedule"><b>02</b><span>排课</span></a>
+  <a href="/calendar"><b>03</b><span>日历</span></a>
+  <a href="/map"><b>04</b><span>地图</span></a>
+  <a href="/settings"><b>05</b><span>设置</span></a>
+</nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/static/schedule/app.js"></script>
+<script src="/static/chat/identity.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程回执 · 驾途智排</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23143E9E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/chat/style.css">
+<link rel="stylesheet" href="/static/receipt/style.css">
+</head>
+<body class="receipt-body">
+<div class="grain" aria-hidden="true"></div>
+
+<main class="receipt-shell">
+  <a class="receipt-brand" href="/login">
+    <span class="brand-dot" aria-hidden="true"></span>
+    <span class="brand-name">驾途智排</span>
+  </a>
+
+  <section class="receipt-card">
+    <span class="eyebrow">LESSON RECEIPT / 回执</span>
+
+    <div class="receipt-loading" id="loading">正在读取课程…</div>
+
+    <div id="content" hidden>
+      <h1 id="title">这节陪练课，确认吗？</h1>
+      <p class="receipt-sub" id="subtitle">请确认时间与地点。确认后课程状态会同步给教练。</p>
+
+      <dl class="receipt-info">
+        <div><dt>日期</dt><dd id="date">—</dd></div>
+        <div><dt>时间</dt><dd id="time">—</dd></div>
+        <div><dt>学员</dt><dd id="student">—</dd></div>
+        <div><dt>教练</dt><dd id="coach">—</dd></div>
+        <div><dt>地点</dt><dd id="address">—</dd></div>
+        <div><dt>状态</dt><dd id="status">—</dd></div>
+      </dl>
+
+      <div class="receipt-actions" id="actions">
+        <button class="receipt-primary" id="confirmBtn" type="button">确认上课</button>
+        <button class="receipt-outline" id="declineBtn" type="button">取消这节课</button>
+      </div>
+
+      <p class="receipt-result" id="result" hidden></p>
+      <p class="receipt-error" id="error" hidden></p>
+    </div>
+  </section>
+
+  <p class="receipt-foot mono">JTP / RECEIPT · 2026</p>
+</main>
+
+<script src="/static/receipt/app.js"></script>
+</body>
+</html>

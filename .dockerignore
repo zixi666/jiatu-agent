@@ -1,0 +1,15 @@
+.venv
+.git
+.gitignore
+.env
+data
+design
+docs
+tests
+.screenshots
+.trae-html-share-packages
+.pytest_cache
+__pycache__
+*.py[cod]
+*.db
+*.sqlite3

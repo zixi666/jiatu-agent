@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日历 · 驾途智排</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23143E9E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/chat/style.css">
+<link rel="stylesheet" href="/static/calendar/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">驾途智排</span>
+    </a>
+
+    <nav class="rail-nav" aria-label="应用导航">
+      <a class="rail-link" href="/chat">
+        <span>对话</span><b>01</b>
+      </a>
+      <a class="rail-link" href="/schedule">
+        <span>排课</span><b>02</b>
+      </a>
+      <a class="rail-link is-active" href="/calendar">
+        <span>日历</span><b>03</b>
+      </a>
+      <a class="rail-link" href="/map">
+        <span>地图</span><b>04</b>
+      </a>
+      <a class="rail-link" href="/settings">
+        <span>设置</span><b>05</b>
+      </a>
+    </nav>
+
+    <figure class="rail-plate">
+      <img src="/static/chat/rail-map.jpg" alt="氰版路网索引">
+      <figcaption class="mono">PLATE 03 / DAY INDEX</figcaption>
+    </figure>
+
+    <div class="rail-foot">
+      <p class="status"><span class="live-dot" aria-hidden="true"></span>系统运行中</p>
+      <p class="mono" id="coachLabel">COACH / DEFAULT</p>
+      <a class="rail-logout" href="/logout">退出登录</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="mobile-brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>驾途智排
+        </a>
+        <span class="eyebrow">CALENDAR / 03</span>
+        <h1>日历</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="ghost-btn" href="/chat">回到对话</a>
+        <a class="ghost-btn" href="/schedule">去排课</a>
+      </div>
+    </header>
+
+    <section class="calendar-scroll">
+      <div class="day-head">
+        <div class="day-title">
+          <span class="eyebrow">DAY VIEW / 日视图</span>
+          <h2 id="dayNumber">—</h2>
+          <p class="mono" id="dayMeta">—</p>
+        </div>
+
+        <div class="date-controls">
+          <button class="nav-btn" type="button" id="prevDay" aria-label="前一天">←</button>
+          <input type="date" id="datePicker" aria-label="选择日期">
+          <button class="nav-btn" type="button" id="nextDay" aria-label="后一天">→</button>
+          <button class="ghost-btn" type="button" id="todayBtn">今天</button>
+        </div>
+
+        <div class="day-summary mono" id="daySummary">0 节课 · 0 分钟</div>
+      </div>
+
+      <p class="calendar-error" id="calendarError" hidden></p>
+
+      <div class="calendar-shell" id="calendarShell">
+        <div class="calendar-loading" id="calendarLoading" hidden>读取课表…</div>
+
+        <div class="calendar-grid" id="calendarGrid">
+          <div class="time-labels" id="timeLabels"></div>
+          <div class="day-column" id="dayColumn">
+            <div class="hour-lines" id="hourLines"></div>
+            <div class="lessons-layer" id="lessonsLayer"></div>
+            <div class="now-line" id="nowLine" hidden><span id="nowLabel"></span></div>
+            <div class="empty-overlay" id="emptyOverlay">
+              这一天还没有课。<a href="/schedule">去排课 →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="agenda" id="agenda"></div>
+      </div>
+    </section>
+
+    <div class="lesson-modal" id="lessonModal" hidden>
+      <div class="lesson-modal-backdrop" id="lessonModalBackdrop"></div>
+      <div class="lesson-modal-card" role="dialog" aria-modal="true" aria-labelledby="lessonModalTitle">
+        <div class="lesson-modal-head">
+          <span class="eyebrow">LESSON / 课程</span>
+          <button class="lesson-modal-close" type="button" id="lessonModalClose" aria-label="关闭">×</button>
+        </div>
+        <h2 id="lessonModalTitle">—</h2>
+        <p class="mono" id="lessonModalMeta">—</p>
+        <p class="lesson-modal-address" id="lessonModalAddress">—</p>
+        <p class="lesson-modal-status" id="lessonModalStatus">—</p>
+        <p class="lesson-modal-error" id="lessonModalError" hidden></p>
+        <div class="lesson-modal-actions">
+          <button class="ghost-btn" type="button" id="completeBtn">完成课程并累计课时</button>
+          <button class="ghost-btn" type="button" id="uncompleteBtn" hidden>撤销完成</button>
+          <button class="ghost-btn lesson-delete-btn" type="button" id="deleteBtn">删除</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="side-head">
+      <span class="eyebrow">DAY INDEX</span>
+      <h2>当日索引</h2>
+      <p>按天回看课程与时间分布。左侧网格是工作窗 08:00–20:00，超出时自动扩展。</p>
+    </div>
+
+    <dl class="side-metrics">
+      <div><dt id="sideTotal">0</dt><dd>节课</dd></div>
+      <div><dt id="sideMinutes">0</dt><dd>教学分钟</dd></div>
+      <div><dt id="sideFirst">—</dt><dd>最早开始</dd></div>
+      <div><dt id="sideLast">—</dt><dd>最晚结束</dd></div>
+    </dl>
+
+    <div class="side-note">
+      <span class="mono">STATUS / 状态</span>
+      <p id="statusCounts">待确认 0 · 已确认 0 · 已完成 0</p>
+    </div>
+
+    <div class="side-note">
+      <span class="mono">NEXT / 下一节</span>
+      <p id="nextLesson">今日无课</p>
+    </div>
+
+    <div class="side-note">
+      <span class="mono">LEGEND / 图例</span>
+      <ul class="legend">
+        <li><span class="legend-dot pending"></span>待确认</li>
+        <li><span class="legend-dot confirmed"></span>已确认</li>
+        <li><span class="legend-dot completed"></span>已完成</li>
+        <li><span class="legend-dot event"></span>个人行程</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<nav class="mobile-nav" aria-label="移动端导航">
+  <a href="/chat"><b>01</b><span>对话</span></a>
+  <a href="/schedule"><b>02</b><span>排课</span></a>
+  <a class="is-active" href="/calendar"><b>03</b><span>日历</span></a>
+  <a href="/map"><b>04</b><span>地图</span></a>
+  <a href="/settings"><b>05</b><span>设置</span></a>
+</nav>
+
+<script src="/static/calendar/app.js"></script>
+<script src="/static/chat/identity.js"></script>
+</body>
+</html>
