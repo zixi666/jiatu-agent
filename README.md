@@ -1,189 +1,473 @@
+![驾途智排 Agent](app/static/login/hero-road.jpg)
+
 # 驾途智排 Agent
 
-汽车陪练教练智能助手：通过对话完成「建档 → 排课 → 通知 → 回执确认」业务闭环。
+> 汽车陪练教练的智能排课助手 —— 一句话完成「建档 → 排课 → 通知 → 回执」全流程。
 
-## 当前功能
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white">
+  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-1.x-1C3C3C">
+  <img alt="OR-Tools" src="https://img.shields.io/badge/OR--Tools-CP--SAT-EE4C2C">
+  <img alt="MySQL" src="https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+  <img alt="License" src="https://img.shields.io/badge/License-Proprietary-lightgrey">
+</p>
 
-- **教练登录**：手机号 + 验证码，签名 Cookie 会话；开发模式验证码直接显示并自动填入。
-- **设置页**：登录后可维护姓名、手机号、出发点地址、上下班时间、每日最大授课时长；出发点变更时会重新解析坐标。
-- **对话 Agent**：LangGraph 多 Agent 编排（确认节点 + 调度器 + 学员/课程/排课专职 Agent + 通用兜底），支持查学员、改学员资料、改学员状态、加课、改课、取消课、删除课程、按状态查课、个人行程、排课；写操作先生成确认卡，A/B/C 确认后才落库。
-- **排课页**：选周期、勾学员、配置时长与周次，CP-SAT 求解后按天展示方案，确认落库；支持学员硬性/软性时间偏好。
-- **日历页**：按天展示课程与时间分布，支持前后切换、日期选择、当前时间线；窄屏切换为日程列表。
-- **地图页**：以教练出发点为中心展示学员点位，地图可拖动缩放；坐标读库不重复调用地理编码，未配置 JS Key 时降级为点位清单。
-- **今日路线**：地图页按当天课程时间顺序，从出发点依次连线到当天有课的学员（高德驾车路径规划），每段标注公里数与耗时，右侧汇总当天总里程与总耗时；无当天课程时不显示路线。
-- **学员建档**：姓名、手机号、地址、购买课时必填；课程通知发送到学员手机号。
-- **图片识别**：上传图片自动判断场景——识别到姓名/手机号按学员资料生成建档输入，否则回退地址识别并解析坐标；支持 Mock、OpenAI 兼容和 TeleAI 星辰多模态。
-- **图片场景二**：纸质登记表/名片拍照识别姓名、手机号、地址、购买课时、时间偏好，教练确认后直接建档。
-- **语音输入**：对话页点麦克风录音，浏览器转 16k 单声道 PCM，TeleAI 短语音识别后自动发送；最长 60 秒。
-- **语音播报**：右上角可开关自动播报，回复会用浏览器中文语音朗读；每条回复也可点「朗读」重播。
-- **课时累计入口**：日历点课程打开详情，可「完成课程」累计课时或「撤销完成」回退；课程支持两段式确认删除。
-- **按状态查课**：对话可按 pending / confirmed / completed / cancelled 或中文状态过滤课表。
-- **个人行程**：对话创建/修改/取消吃饭、休息等行程，按 30 分钟粒度；日历单独样式展示，排课自动避让，不占教学课时、不发通知。
-- **短信通知闭环**：排课落库后发送 Mock 短信，学员通过回执链接或页面按钮确认/取消；发送失败自动重试，排课页可手动重试；已确认课程改期/取消自动通知学员。
-- **数据隔离**：学员、课程、通知均按 coach_id 隔离；页面需要登录。
+陪练教练每天面对的是：学员课时各不相同、住处分散全城、还要避开自己的吃饭和休息时间。
+这个项目把这件事交给一个能听懂人话的 Agent——**说一句「明天上午给张伟加一节课」，它完成校验、冲突检测、落库、发通知、收回执**。
+
+---
+
+## 目录
+
+- [为什么不用表格](#为什么不用表格)
+- [核心能力](#核心能力)
+- [业务流程](#业务流程)
+- [页面一览](#页面一览)
+- [系统架构](#系统架构)
+- [技术栈](#技术栈)
+- [快速开始](#快速开始)
+- [语音模型权重](#语音模型权重)
+- [配置项](#配置项)
+- [生产部署](#生产部署)
+- [测试](#测试)
+- [常见问题](#常见问题)
+- [已知限制](#已知限制)
+- [路线图](#路线图)
+- [目录结构](#目录结构)
+
+---
+
+## 为什么不用表格
+
+教练的真实工作状态是**在车里、在路边、单手拿手机**。表格要求他先想清楚"哪一行哪一列"，对话只需要他说出他已经知道的事：
+
+| | 传统排课表 | 驾途智排 |
+|---|---|---|
+| 录入学员 | 填 6 个字段的表单 | 拍一张登记表照片，或说「新学员李娜，住 XX 路，买了 20 课时」 |
+| 加课 | 找行、找列、避冲突、保存 | 「明天上午九点给张伟加一节 60 分钟的课」 |
+| 排一周 | 逐格手动填，20 分钟起 | 勾学员 → 求解 → 确认，30 秒 |
+| 查课时 | 翻表格 | 「张伟还剩多少课时？」 |
+| 通知 | 逐个复制粘贴发微信 | 落库即发，学员点回执链接确认 |
+
+所有写操作都不会直接落库：Agent 先给一张 **A/B/C 确认卡**，教练点 A 才真正写入。
+
+---
+
+## 核心能力
+
+### 🤖 对话即操作
+
+LangGraph 编排的多 Agent 体系，按意图路由到专职 Agent：
+
+| 能力 | 触发示例 |
+|---|---|
+| 查学员 / 查课时 | 「张伟还剩多少课时」 |
+| 改资料 / 改状态 | 「把李娜的手机号改成 139…」 |
+| 加课 / 改课 / 取消 | 「明天上午 9 点给张伟加一节 60 分钟的课」 |
+| 按状态查课 | 「这周还有哪些课没确认」 |
+| 个人行程 | 「周三中午 12 点留一小时吃饭」 |
+| 排课 | 「帮我把下周的课排一下」 |
+
+写操作一律走**确认卡**，二次确认后才落库；删除课程还要经过两段式确认。
+
+### 📅 排课求解
+
+OR-Tools CP-SAT 建模，一次把教练的约束解完：
+
+- 学员**硬性**时间偏好（只能周末 / 只能晚上）与**软性**偏好（尽量上午）
+- 教练上下班时间、每日最大授课时长
+- 课程间通勤时间按地址实际驾车时长估算
+- 吃饭、休息等个人行程自动避让
+- 求解结果按天预览，教练确认后才写库
+
+### 🗺️ 地图与今日路线
+
+以教练出发点为中心展示全部学员点位；按当天课程顺序连线，每段标注公里数与耗时，右侧汇总总里程与总耗时。坐标入库缓存，不重复调用地理编码。
+
+### 📸 图片识别建档
+
+上传任意图片，自动判断场景：
+
+| 识别到 | 走哪条路径 |
+|---|---|
+| 姓名 + 手机号（登记表 / 名片） | 直接生成建档输入，教练确认后落库 |
+| 纯地址截图 | 地址识别 → 地理编码 → 补齐坐标 |
+
+支持 `mock` / `openai` / `teleai`（星辰多模态）三种 Provider。
+
+### 🎙️ 语音输入与播报
+
+对话页点麦克风说话，浏览器转 16k 单声道 PCM 上传，TeleAI 短语音识别后自动发送（最长 60 秒）。回复支持浏览器中文语音朗读，可开关自动播报。
+
+### 📲 通知与回执闭环
+
+排课落库 → 发通知 → 学员点链接确认或取消 → 课程状态流转 → 已确认课程改期自动再通知。发送失败自动重试，排课页可手动重试。
+
+### 🔒 数据隔离
+
+学员、课程、通知全部按 `coach_id` 隔离，页面需登录。手机号 + 验证码登录，签名 Cookie 会话。
+
+---
+
+## 业务流程
+
+```text
+                    ┌──────────────────────────────────────────────┐
+   教练一句话        │              LangGraph 状态图                │
+「明天9点给张伟  ───▶│                                              │
+  加一节课」         │   ┌──────────┐   意图路由                    │
+                    │   │  确认节点  │◀──────────────┐             │
+                    │   └────┬─────┘               │             │
+                    │        │                     │             │
+                    │   ┌────▼─────┐  ┌──────────┐  ┌──────────┐  │
+                    │   │  调度器   │─▶│ 学员 Agent│  │ 课程 Agent│ │
+                    │   └────┬─────┘  └──────────┘  └──────────┘  │
+                    │        │        ┌──────────┐  ┌──────────┐  │
+                    │        └───────▶│ 排课 Agent│  │ 兜底 Agent│ │
+                    │                 └────┬─────┘  └──────────┘  │
+                    └──────────────────────┼───────────────────────┘
+                                           │
+                    ┌──────────────────────▼───────────────────────┐
+                    │           服务层（冲突校验 / 求解 / 通知）      │
+                    └──────────────────────┬───────────────────────┘
+                                           │
+        ┌──────────────┬───────────────────┼──────────────────┬─────────────┐
+        ▼              ▼                   ▼                  ▼             ▼
+   ┌─────────┐   ┌──────────┐       ┌────────────┐     ┌──────────┐  ┌─────────┐
+   │  学员   │   │   课程   │       │  CP-SAT    │     │ 短信渠道 │  │ 高德地图 │
+   │  建档   │   │ 增删改查 │       │  排课求解  │     │ 发送/重试│  │ 编码/路径│
+   └─────────┘   └──────────┘       └────────────┘     └────┬─────┘  └─────────┘
+                                                           │
+                                                    ┌──────▼──────┐
+                                                    │ 学员回执链接 │
+                                                    │ 确认 / 取消  │
+                                                    └─────────────┘
+```
+
+---
+
+## 页面一览
+
+| 页面 | 路由 | 说明 |
+|---|---|---|
+| 登录 | `/login` | 手机号 + 验证码，开发模式验证码自动填入 |
+| 对话 | `/chat` | Agent 主入口，支持文字 / 图片 / 语音三种输入 |
+| 排课 | `/schedule` | 选周期 → 勾学员 → CP-SAT 求解 → 按天预览 → 落库 |
+| 日历 | `/calendar` | 按天展示课程与通勤分布，窄屏自动切日程列表 |
+| 地图 | `/map` | 学员点位 + 今日路线连线，未配 JS Key 时降级为清单 |
+| 设置 | `/settings` | 姓名、手机号、出发点、上下班时间、每日最大时长 |
+| 回执 | `/receipt/{token}` | 学员侧确认 / 取消，无需登录 |
+
+所有页面共用一套原生 HTML / CSS / JS，无 Node 构建链，改样式即改文件即生效。
+
+| 对话页视觉素材 | 排课页视觉素材 |
+|---|---|
+| ![对话页](app/static/chat/rail-map.jpg) | ![排课页](app/static/schedule/ledger.jpg) |
+
+---
+
+## 系统架构
+
+```text
+                    ┌─────────────────────────────────────┐
+   Browser  ──────▶ │  FastAPI（uvicorn，单 worker）        │
+   HTTPS            │  Jinja2 模板 + REST API              │
+                    └───┬──────────────┬──────────────┬───┘
+                        │              │              │
+              ┌─────────▼───┐  ┌───────▼─────┐  ┌────▼─────────┐
+              │  api/ 路由层 │  │ services/   │  │ integrations │
+              │ auth chat   │  │ 学员·课程   │  │ 高德 · 短信  │
+              │ schedule    │  │ 冲突·排课   │  │ 星辰 · ASR   │
+              │ calendar    │  │ 通知        │  │ TTS          │
+              │ map notify  │  └───────┬─────┘  └────┬─────────┘
+              └─────────────┘          │             │
+                        ┌──────────────▼──┐   ┌──────▼───────┐
+                        │  db/ ORM         │   │  外部服务     │
+                        │  SQLAlchemy 2.x  │   │ 高德 / 阿里云 │
+                        └───────┬──────────┘   │ TeleAI       │
+                                │              └──────────────┘
+                ┌───────────────┴───────────────┐
+                ▼                               ▼
+          ┌──────────┐                   ┌─────────────┐
+          │  MySQL 8 │                   │ Redis（可选）│
+          └──────────┘                   └─────────────┘
+```
+
+**单 worker 约束**：验证码与对话检查点默认在进程内 / SQLite，多实例需先接 Redis。
+
+---
 
 ## 技术栈
 
-- Python 3.14 + FastAPI + Jinja2
-- MySQL 8（远程实例）+ SQLAlchemy 2.x
-- LangGraph + OpenAI 兼容模型
-- OR-Tools CP-SAT
-- 高德地图（可切 Mock）+ 地图缓存
-- 原生 HTML/CSS/JS，无 Node 构建链
+| 层 | 选型 | 说明 |
+|---|---|---|
+| Web | FastAPI + Jinja2 | 页面与 API 同进程，无前端构建 |
+| Agent | LangGraph 1.x | 确认节点 + 调度器 + 3 个专职 Agent + 兜底 |
+| LLM | OpenAI 兼容接口 | 可换任意兼容网关 |
+| 求解 | OR-Tools CP-SAT | 硬/软约束统一建模 |
+| 数据 | MySQL 8 + SQLAlchemy 2.x | 开发可退化为 SQLite |
+| 地图 | 高德 Web 服务 + JS API | 可切 Mock |
+| 语音 | sherpa-onnx / TeleAI | ASR 本地推理，TTS 浏览器合成 |
+| 短信 | Mock / 阿里云 | 开发打印控制台 |
+| 部署 | Docker Compose | 单容器 + Nginx 反代 |
 
-## 目录结构
+Python **3.14**，不需要 Node。
 
-```
-app/
-  agent/         LangGraph 状态图、工具、LLM 封装
-  api/           对话、排课、日历、地图、通知、登录接口
-  db/            ORM 模型与 Session
-  integrations/  地图、短信渠道
-  services/      学员、课程、冲突、排课、通知
-  templates/     登录、对话、排课、日历、地图、设置、回执页
-  static/        页面样式、脚本、字体与图片
-scripts/         建表、种子、快速检查、命令行对话
-tests/           服务层、Agent、登录、通知测试
-docs/            领域模型、ER、对话状态、选型、排课模型
-design/          视觉方向与截图
-```
+---
 
 ## 快速开始
 
-```powershell
-# 1. 虚拟环境
-.\.venv\Scripts\Activate.ps1
-
-# 2. 安装依赖
-pip install -r requirements.txt
-
-# 3. 环境变量
-Copy-Item .env.example .env
-
-# 4. 建表（开发期新增表时重复执行）
-python -m scripts.init_db
-
-# 5. 种子数据（会清空 coaches/students/lessons/coach_accounts）
-python -m scripts.seed
-
-# 6. 启动
-uvicorn app.main:app --reload
-```
-
-打开 http://127.0.0.1:8000/login。
-
-**登录演示账号**：`13800000000`，获取验证码后登录；开发模式下验证码会显示并自动填入。
-
-## 离线 Demo（推荐）
-
-远程数据库不稳定时，用独立 SQLite 库演示，不依赖 MySQL：
-
-```powershell
-$env:DATABASE_URL='sqlite:///./data/day7_demo.db'
-$env:MAP_PROVIDER='mock'
-python -m scripts.init_db
-python -m scripts.seed
-uvicorn app.main:app --reload
-```
-
-打开 http://127.0.0.1:8000/login，用 `13800000000` 获取验证码登录。种子数据以运行当天为基准：明天有 3 节课，学员 5 位、教练 1 位；重复执行会重置演示库。
-
-## 生产部署（Docker + Nginx）
-
-前置：服务器已安装 Docker / Docker Compose，MySQL 可用且已建好 `jiatu` 库。
+### 方式一：Docker 一键起
 
 ```bash
-# 0. 把项目上传到 MySQL 所在服务器（推荐同机部署，数据库访问走本机回环）
-# 服务器需安装 Docker 与 Docker Compose
+git clone git@github.com:zixi666/jiatu-agent.git
+cd jiatu-agent
 
-# 1. 准备配置（.env 不要提交到仓库）
-cp .env.example .env
-# 修改：APP_ENV=dev（先验证登录流程）、SESSION_SECRET=随机长字符串、
-#       APP_BASE_URL=https://你的域名
-# DATABASE_URL 指向同机 MySQL：容器内用 host.docker.internal:13306
-# 例：mysql+pymysql://root:密码@host.docker.internal:13306/jiatu?charset=utf8mb4
+bash scripts/fetch_models.sh          # 拉语音模型（200M 压缩包，可跳过）
 
-# 2. 构建并启动
+cp .env.example .env                  # 至少改 SESSION_SECRET 与 DATABASE_URL
 docker compose up -d --build
-
-# 3. 首次建表
 docker compose exec app python -m scripts.init_db
+docker compose exec app python -m scripts.seed
 
-# 4. 健康检查
-curl http://127.0.0.1:8000/health
-
-# 5. 打开 https://你的域名/login，用手机号获取验证码并登录
-# 6. 登录流程确认后，把 APP_ENV 改成 prod，重启：
-docker compose up -d
+curl http://127.0.0.1:8000/health     # {"status":"ok"}
 ```
 
-Nginx 反向代理参考 `deploy/nginx.conf.example`，证书用 certbot 或宝塔申请。
+打开 <http://127.0.0.1:8000/login>，用 `13800000000` 获取验证码（开发模式自动填入）。
 
-没有域名时可以先按 IP 暴露：应用容器用 `APP_BIND_HOST=127.0.0.1`、`APP_HOST_PORT=8011` 启动，Nginx 增加一个 `server_name 你的服务器IP` 的 80 端口站点，`proxy_pass http://127.0.0.1:8011`。这种方式没有 HTTPS，正式使用前建议换成域名 + 证书。
+### 方式二：本地裸机
 
-同机部署后，数据库查询会从公网往返变成本机回环，学员列表、排课和日历读取都会恢复到毫秒级。
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .\.venv\Scripts\Activate.ps1
 
-注意：
+pip install -r requirements.txt
+cp .env.example .env
 
-- 必须单 worker：登录验证码与 LangGraph 会话都保存在进程内存；要多实例需先接 Redis。
-- 不要一上来设 `APP_ENV=prod`：先用 `dev` 验证登录与验证码流程，再切 `prod`。
-- 当前短信渠道是 Mock：生产环境需要接入真实短信服务商，否则 `prod` 下收不到验证码。
-- `SESSION_SECRET` 必须替换默认值，否则会话签名可被伪造。
+python -m scripts.init_db            # 建表
+python -m scripts.seed               # 种子数据（会清空 coaches/students/lessons）
 
-## 演示路径
+uvicorn app.main:app --reload        # http://127.0.0.1:8000/login
+```
 
-1. **登录**：手机号 `13800000000` → 获取验证码 → 登录，进入对话页。
-2. **对话查询**：输入「查一下张伟还剩多少课时」。
-3. **对话写操作**：输入「给张伟明天上午 9 点加一节 60 分钟的课」，出现 A/B/C 确认卡，点 A 落库。
-4. **排课**：进入 `/schedule`，勾选学员，求解方案，确认并落库。
-5. **通知**：落库后点「发送通知」，Mock 短信打印到服务端控制台；页面出现通知卡。
-6. **回执**：打开回执页或点「模拟确认」，课程状态变为 confirmed；课程随后出现在 `/calendar`。
-7. **日历**：切换日期查看当天课程与通勤分布。
-8. **地图**：进入 `/map`，以教练出发点为中心查看学员分布，点右侧清单可定位到对应点位。
-9. **设置**：进入 `/settings`，修改姓名、手机号、出发点与授课时间，保存后立即生效。
+### 方式三：离线 SQLite 演示（不依赖 MySQL）
+
+远程库不稳，或只想快速看效果：
+
+```bash
+export DATABASE_URL='sqlite:///./data/demo.db'
+export MAP_PROVIDER='mock'
+
+python -m scripts.init_db
+python -m scripts.seed
+uvicorn app.main:app --reload
+```
+
+种子数据以运行当天为基准：明天 3 节课、5 位学员、1 位教练。重复执行会重置演示库。
+
+> **演示路径**：登录 → 说「张伟还剩多少课时」→ 说「明天上午 9 点给张伟加一节 60 分钟的课」→ 点确认卡 A → 排课页求解落库 → 发送通知（控制台打印 Mock 短信）→ 打开回执链接确认 → 课程出现在日历与地图路线里。
+
+---
+
+## 语音模型权重
+
+ASR / TTS 模型共 **453M**，超过 GitHub 单文件限制，放在 Release 里单独分发：
+
+```bash
+bash scripts/fetch_models.sh
+```
+
+脚本从 `models-v1` Release 下载 200M 压缩包，校验 sha256 后解包：
+
+| 目录 | 用途 | 体积 |
+|---|---|---|
+| `models/sensevoice/` | 短语音识别（多语种，int8 量化） | 229M |
+| `models/tts-aishell3/` | 中文多说话人 TTS（109 说话人） | 204M |
+| `models/tts-xiaoya/` | 中文女声 medium（小雅） | 20M |
+
+未下载时 `ASR_PROVIDER=mock` / `TTS_PROVIDER=browser` 会自动降级，其余功能完全可用。
+
+---
+
+## 配置项
+
+复制 `.env.example` 后按需修改，关键项：
+
+| 变量 | 取值 | 作用 |
+|---|---|---|
+| `DATABASE_URL` | `mysql+pymysql://user:pass@host:3306/jiatu?charset=utf8mb4` | 数据库连接；容器内可用 `host.docker.internal` |
+| `SESSION_SECRET` | 随机长字符串 | **必须替换**，否则会话签名可伪造 |
+| `APP_ENV` | `dev` / `prod` | `dev` 下验证码显示在页面 |
+| `APP_BASE_URL` | `https://你的域名` | 回执链接前缀 |
+| `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | — | OpenAI 兼容模型 |
+| `MAP_PROVIDER` | `mock` / `amap` | 地图来源 |
+| `AMAP_API_KEY` | 高德 Web 服务 Key | 服务端地理编码 / 驾车路径 |
+| `AMAP_JS_API_KEY` / `AMAP_JS_SECURITY_CODE` | 高德 Web端 JS API Key | 浏览器地图；不配则降级为点位清单 |
+| `SMS_PROVIDER` | `mock` / `aliyun` | 短信渠道 |
+| `VISION_PROVIDER` | `mock` / `openai` / `teleai` | 图片识别 |
+| `ASR_PROVIDER` | `mock` / `local` / `teleai` | 语音识别 |
+| `TTS_PROVIDER` | `browser` / `local` | 语音播报 |
+| `LOCAL_ASR_MODEL_DIR` / `LOCAL_TTS_MODEL_DIR` | 路径 | 本地模型目录 |
+| `DEMO_COACH_PHONE` | 手机号 | 演示登录账号 |
+
+完整 53 项见 [`.env.example`](.env.example)。
+
+---
+
+## 生产部署
+
+```bash
+cp .env.example .env
+#  APP_ENV=dev（先验证登录）→ 确认后再改 prod
+#  SESSION_SECRET=$(openssl rand -hex 32)
+#  APP_BASE_URL=https://你的域名
+
+docker compose up -d --build
+docker compose exec app python -m scripts.init_db
+curl http://127.0.0.1:8000/health
+```
+
+Nginx 反向代理要点：
+
+```nginx
+server {
+    server_name 你的域名;
+    client_max_body_size 20m;                 # 图片 / 语音上传
+
+    location / {
+        proxy_pass http://127.0.0.1:8011;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;              # 排课求解耗时较长
+    }
+}
+```
+
+**上线前四条硬性检查**：
+
+1. `SESSION_SECRET` 已换成随机值
+2. 单 worker（验证码与会话在进程内），要多实例先接 Redis
+3. 短信渠道从 `mock` 换成真实服务商，否则 `prod` 下收不到验证码
+4. 切 `APP_ENV=prod` 前先用 `dev` 走通登录流程
+
+数据库与应用**部署在同一台机器**时，查询从公网往返变回本机回环，学员列表、排课与日历读取会恢复到毫秒级。
+
+---
 
 ## 测试
 
-```powershell
+```bash
 python -m pytest -q
 ```
 
-当前：`128 passed`。覆盖冲突校验、排课求解与落库、时间偏好解析与硬/软约束、Agent 确认词与工具动作、多 Agent 分流、学员资料修改与状态流转、个人行程、课程删除与状态查询、手机号验证码登录、会话签名、短信通知发送/重试/回执与自动通知、地图点位读取、图片地址识别与学员资料识别（含 TeleAI Provider）、语音识别、课程完成与课时回退。
+开发环境当前 **128 passed**，覆盖：
 
-## 环境变量
+- 冲突校验、排课求解与落库、时间偏好硬/软约束
+- Agent 确认词、工具动作、多 Agent 分流
+- 学员资料修改、状态流转、个人行程
+- 课程删除、状态查询、课时完成与回退
+- 手机号验证码登录、会话签名
+- 短信通知发送 / 重试 / 回执 / 自动通知
+- 地图点位读取、图片地址识别、学员资料识别（含 TeleAI Provider）
+- 语音识别
 
-见 `.env.example`。关键项：
+> `tests/` 未纳入本仓库快照，需要时从开发环境同步。
 
-- `DATABASE_URL`：MySQL 连接串
-- `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`：模型配置
-- `MAP_PROVIDER=mock|amap`、`AMAP_API_KEY`（服务端地理编码/驾车）
-- `AMAP_JS_API_KEY`、`AMAP_JS_SECURITY_CODE`（浏览器地图，需在高德控制台创建 Web端 JS API Key）
-- `SMS_PROVIDER=mock|aliyun`、`APP_BASE_URL`（回执链接前缀）、`SMS_MAX_RETRIES`、`SMS_RETRY_DELAY_SECONDS`
-- `ASR_PROVIDER=mock|teleai`、`TELEAI_APP_ID`、`TELEAI_ASR_URL`、`MOCK_ASR_TEXT`（语音识别）
-- `TTS_PROVIDER=browser`（浏览器语音合成，前端使用 Web Speech API）
-- `VISION_PROVIDER=mock|openai|teleai`、`VISION_MODEL`、`TELEAI_API_KEY`、`TELEAI_VISION_URL`、`MOCK_OCR_ADDRESS`、`MOCK_OCR_MODE=address|student`（图片识别）
-- `SESSION_SECRET`、`DEMO_COACH_PHONE`
+---
+
+## 常见问题
+
+<details>
+<summary><b>高德报 <code>INVALID_USER_SIGNATURE</code></b></summary>
+
+Web 服务 Key 开启了「数字签名」。要么在高德控制台关闭签名，要么在服务端实现签名逻辑。
+</details>
+
+<details>
+<summary><b>地图页只有清单，看不到地图</b></summary>
+
+`AMAP_JS_API_KEY` / `AMAP_JS_SECURITY_CODE` 未配置时，浏览器地图降级为点位清单。去高德控制台创建 **Web端(JS API)** Key。
+</details>
+
+<details>
+<summary><b>麦克风按钮点了没反应</b></summary>
+
+录音需要 `localhost` 或 HTTPS 环境（浏览器安全上下文限制）。
+</details>
+
+<details>
+<summary><b>语音播报没有声音</b></summary>
+
+依赖浏览器 Web Speech API 与系统中文语音包。Chrome / Edge 一般自带，Linux 需装系统语音包。
+</details>
+
+<details>
+<summary><b>第一次进排课页卡几十秒</b></summary>
+
+需要为学员地址做地理编码，带缓存后第二次就快。可先跑 `python -m scripts.geocode_students` 预热。
+</details>
+
+<details>
+<summary><b>验证码收不到短信</b></summary>
+
+默认 `SMS_PROVIDER=mock`，验证码打在服务端控制台，且 `APP_ENV=dev` 时页面直接显示。
+</details>
+
+---
 
 ## 已知限制
 
-- 登录验证码存在进程内存，适合单进程开发；生产需 Redis/数据库。
-- 短信渠道目前是 Mock，只打印控制台；正式环境需接入真实短信服务商。
-- 学员必须填写手机号才能收到课程通知；历史数据中手机号为空的学员需要先补全。
-- 远程 MySQL 与高德地图偶发超时；地图首次排课可能需要几十秒。
-- 高德 Web服务 Key 若开启「数字签名」，需在控制台配置签名密钥或在服务端实现签名；否则地理编码/驾车会报 `INVALID_USER_SIGNATURE`。
-- 语音播报依赖浏览器语音合成和系统中文语音包；录音需要 localhost 或 HTTPS 环境。
+- 验证码存进程内存，适合单进程；多实例需接 Redis / 数据库
+- 短信渠道默认 Mock，正式环境需接入真实服务商
+- 学员必须填手机号才能收到课程通知
+- 远程 MySQL / 高德接口偶发超时，首次排课可能需要几十秒
+- 语音播报依赖系统语音包；录音需要安全上下文
 
-## 开发进度
+---
 
-- [x] Day 1 项目骨架与设计文档
-- [x] Day 2 数据表、学员/课程 CRUD、冲突校验
-- [x] Day 3 地图接入与缓存
-- [x] Day 4 CP-SAT 排课求解
-- [x] Day 5 LangGraph 编排、多轮对话与多页应用
-- [x] Day 6 短信 Mock 与学员回执闭环
-- [x] Day 7 自动化测试、README 与 Demo
-- [x] 图片场景一（地址截图识别）与课时完成入口
+## 路线图
+
+- [x] 项目骨架与领域模型设计
+- [x] 数据表、学员/课程 CRUD、冲突校验
+- [x] 地图接入与坐标缓存
+- [x] CP-SAT 排课求解
+- [x] LangGraph 编排、多轮对话
+- [x] 短信 Mock 与学员回执闭环
+- [x] 自动化测试与离线 Demo
+- [x] 图片场景一（地址截图识别）、课时完成入口
 - [x] 图片场景二（纸质资料拍照建档）
-- [x] 语音输入（TeleAI 短语音识别）与语音播报（浏览器 TTS）
-- [x] 手机号验证码登录、Mock 短信通知与回执
-- [x] 教练设置页（资料、出发点、授课时间）
+- [x] 语音输入与语音播报
+- [x] 手机号验证码登录、通知与回执
+- [x] 教练设置页
+- [ ] 真实短信服务商接入
+- [ ] Redis 会话，支持多实例横向扩展
+- [ ] 微信小程序端
+- [ ] 学员自助改约
+
+---
+
+## 目录结构
+
+```text
+app/
+├── main.py              应用入口、页面路由、中间件
+├── agent/               LangGraph 状态图、工具、LLM 封装
+├── api/                 auth · chat · schedules · calendar · map · lessons · notifications · profile · tts
+├── db/                  ORM 模型与 Session
+├── integrations/        map · sms · vision · asr · tts · email
+├── services/            学员 · 课程 · 冲突 · 排课 · 通知
+├── templates/           7 个 Jinja2 页面
+└── static/              页面样式、脚本、字体、图片
+scripts/                 init_db · seed · plan_week · geocode_students · fetch_models · chat_cli
+models/                  ASR / TTS 权重（Release 分发，不入库）
+Dockerfile · docker-compose.yml · requirements.txt · .env.example
+```
+
+---
+
+<p align="right">
+  <sub>驾途智排 · 让教练专注开车，排课交给 Agent</sub>
+</p>

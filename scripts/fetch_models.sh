@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# 拉取本地语音模型权重（sensevoice ASR + 两个 VITS TTS），约 450MB
-# 用法：bash scripts/fetch_models.sh [模型根目录，默认 ./models]
+# 拉取本地语音模型权重（sensevoice ASR + tts-aishell3 + tts-xiaoya）
+# 来源：本仓库 Release models-v1（约 200M 压缩包，解包后 453M）
+# 用法：bash scripts/fetch_models.sh [目标目录，默认 <项目根>/models]
 set -euo pipefail
 
+OWNER="zixi666"
+REPO="jiatu-agent"
+TAG="models-v1"
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)/models}"
-BASE="${MODEL_MIRROR:-https://github.com/k2-fsa/sherpa-onnx/releases/download}"
+SHA="efe6403c8c2fb9257b3192a3537189929240d93eb98640d5f888345dfd69e1d4"
+PKG="jiatu-models.tar.xz"
+URL="https://github.com/${OWNER}/${REPO}/releases/download/${TAG}"
 
 mkdir -p "$ROOT"
-cd "$ROOT"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 
-fetch() {  # fetch <压缩包名>
-  local name="$1"
-  if [ -d "${name%%-*}" ] || [ -d "$name" ]; then echo "[skip] $name"; return; fi
-  echo "[get ] $name"
-  curl -fL --retry 3 -O "$BASE/$name.tar.bz2"
-  tar xjf "$name.tar.bz2"
-  rm -f "$name.tar.bz2"
-}
+echo "[1/3] 下载 $PKG"
+if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+  gh release download "$TAG" --repo "${OWNER}/${REPO}" --pattern "*.xz" --dir "$TMP" --clobber
+else
+  curl -fL --retry 3 --progress-bar -o "$TMP/$PKG" "${URL}/${PKG}"
+fi
 
-# ASR: SenseVoice int8（多语种，含中文）
-fetch "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
-[ -d sensevoice ] || cp -r sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17 sensevoice
+echo "[2/3] 校验 sha256"
+echo "${SHA}  ${TMP}/${PKG}" | sha256sum -c -
 
-# TTS: 中文多说话人 VITS（aishell3，109 个说话人）
-fetch "vits-icefall-zh-aishell3"
-[ -d tts-aishell3 ] || cp -r vits-icefall-zh-aishell3 tts-aishell3
+echo "[3/3] 解包到 $(dirname "$ROOT")"
+tar -xJf "${TMP}/${PKG}" -C "$(dirname "$ROOT")"
 
-# TTS: 中文女声 medium（小雅）
-fetch "vits-zh-hf-fanchen-C"   # 备用音色，若你已有 zh_CN-xiao_ya 可跳过
-
-echo "---- 结果 ----"
-find "$ROOT" -name "*.onnx" -printf "%s\t%p\n" | sort -n -r | head
-echo "完成。若目录名与 .env 中 LOCAL_TTS_MODEL_DIR 不一致，改 .env 指过去即可。"
+find "$ROOT" -name "*.onnx" -printf "%10s  %p\n" 2>/dev/null || true
+du -sh "$ROOT"/* 2>/dev/null || true
+echo "完成。若目录名与 .env 中 LOCAL_TTS_MODEL_DIR / LOCAL_ASR_MODEL_DIR 不一致，改 .env 指过去。"
